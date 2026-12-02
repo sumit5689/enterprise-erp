@@ -26,16 +26,22 @@ public class BranchController {
     public List<BranchView> list(HttpServletRequest request,
                                  @RequestParam(required = false) UUID companyId) {
         UUID tenantId = tenantId(request);
+        if (companyId == null) {
+            return jdbc.query("""
+                    SELECT b.id, b.company_id, c.name AS company_name, b.name, b.code, b.created_at
+                    FROM branches b JOIN companies c
+                      ON c.tenant_id = b.tenant_id AND c.id = b.company_id
+                    WHERE b.tenant_id = ?
+                    ORDER BY c.name, b.name
+                    """, this::mapBranch, tenantId);
+        }
         return jdbc.query("""
                 SELECT b.id, b.company_id, c.name AS company_name, b.name, b.code, b.created_at
                 FROM branches b JOIN companies c
                   ON c.tenant_id = b.tenant_id AND c.id = b.company_id
-                WHERE b.tenant_id = ? AND (? IS NULL OR b.company_id = ?)
+                WHERE b.tenant_id = ? AND b.company_id = ?
                 ORDER BY c.name, b.name
-                """, (rs, row) -> new BranchView(rs.getObject("id", UUID.class),
-                rs.getObject("company_id", UUID.class), rs.getString("company_name"),
-                rs.getString("name"), rs.getString("code"), rs.getTimestamp("created_at").toInstant()),
-                tenantId, companyId, companyId);
+                """, this::mapBranch, tenantId, companyId);
     }
 
     @PostMapping
@@ -83,6 +89,12 @@ public class BranchController {
         int count = jdbc.update("DELETE FROM branches WHERE tenant_id = ? AND id = ?",
                 tenantId(request), branchId);
         if (count == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Branch not found");
+    }
+
+    private BranchView mapBranch(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
+        return new BranchView(rs.getObject("id", UUID.class),
+                rs.getObject("company_id", UUID.class), rs.getString("company_name"),
+                rs.getString("name"), rs.getString("code"), rs.getTimestamp("created_at").toInstant());
     }
 
     private void ensureCompany(UUID tenantId, UUID companyId) {
