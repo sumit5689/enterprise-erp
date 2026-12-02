@@ -61,5 +61,26 @@ Create body:
 
 A journal requires at least two lines, exactly one positive side per line, active tenant-owned accounts, an open fiscal period containing the entry date, and equal non-zero debit and credit totals. Posting locks the journal and period and revalidates these rules.
 
+
+## Financial reports (Phase 2)
+
+All report endpoints are read-only and include only journals with status `POSTED`. Dates are inclusive.
+
+- `GET /api/v1/finance/reports/general-ledger?accountId={uuid}&fromDate=2026-04-01&toDate=2027-03-31&page=0&size=50`
+  - Returns account activity, opening net debit position before `fromDate`, and running net debit position for each line.
+  - Running net is debit minus credit; a negative value represents a net credit balance.
+- `GET /api/v1/finance/reports/trial-balance?asOf=2027-03-31`
+  - Returns per-account debit and credit balances as of the date and whether totals agree.
+- `GET /api/v1/finance/reports/profit-and-loss?fromDate=2026-04-01&toDate=2027-03-31`
+  - Returns revenue, expenses and net profit for the inclusive date range.
+- `GET /api/v1/finance/reports/balance-sheet?asOf=2027-03-31`
+  - Returns assets, liabilities, equity and accumulated earnings through the date. Accumulated earnings are calculated from all posted revenue and expense activity through the report date; no year-end closing journal is automatically created.
+
+The general ledger is paginated (maximum 200 rows per page). Trial balance and statements include all accounts of the relevant types, including zero-balance accounts. All queries are scoped to the tenant from the verified JWT and rely on the configured PostgreSQL tenant context.
+
+## Reporting limitations
+
+These reports calculate from posted journal lines at request time; there is no materialized ledger or cached balance snapshot yet. Comparative periods, cash-flow statement, account reconciliation, retained-earnings closing entries, consolidation, multi-currency revaluation and export formats are future work. Verify totals against a controlled set of posted journals before production use.
+
 ## Phase boundary
-This is the finance foundation only. General ledger balances, trial balance, posting reversal workflow, invoice/payment integration, tax rules, bank reconciliation, audit event history and finance UI are not part of this phase. Run the Flyway migration and Maven tests against PostgreSQL before using with real financial data.
+This is the finance foundation only. Posting reversal workflow, invoice/payment integration, tax rules, bank reconciliation, audit event history and finance UI are not part of this phase. Run the Flyway migration and Maven tests against PostgreSQL before using with real financial data.
