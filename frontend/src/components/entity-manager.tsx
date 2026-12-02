@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
-import { Plus, RefreshCw, Search, X, Pencil, Trash2, Users, Building2, GitBranch, BriefcaseBusiness } from "lucide-react";
+import { Plus, RefreshCw, Search, X, Pencil, Trash2, BriefcaseBusiness } from "lucide-react";
 
 export type Field = { name: string; label: string; type?: "text" | "email" | "date" | "select" | "textarea"; required?: boolean; options?: string[]; placeholder?: string; createOnly?: boolean };
 export type Column = { key: string; label: string };
