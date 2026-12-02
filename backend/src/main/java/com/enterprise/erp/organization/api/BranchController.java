@@ -3,6 +3,7 @@ package com.enterprise.erp.organization.api;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -111,14 +112,6 @@ public class BranchController {
         catch (RuntimeException ex) { throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Tenant context is missing"); }
     }
 
-    public record BranchRequest(@NotNullUuid UUID companyId, @NotBlank String name, @NotBlank String code) {}
+    public record BranchRequest(@NotNull UUID companyId, @NotBlank String name, @NotBlank String code) {}
     public record BranchView(UUID id, UUID companyId, String companyName, String name, String code, Instant createdAt) {}
-    @jakarta.validation.Constraint(validatedBy = {})
-    @java.lang.annotation.Target({java.lang.annotation.ElementType.FIELD, java.lang.annotation.ElementType.PARAMETER, java.lang.annotation.ElementType.RECORD_COMPONENT})
-    @java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)
-    public @interface NotNullUuid {
-        String message() default "companyId is required";
-        Class<?>[] groups() default {};
-        Class<? extends jakarta.validation.Payload>[] payload() default {};
-    }
 }
