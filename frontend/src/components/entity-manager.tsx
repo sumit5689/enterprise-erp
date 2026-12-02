@@ -57,7 +57,7 @@ export function EntityManager({ title, description, endpoint, fields, columns, s
     const result: Record<string, unknown> = {};
     fields.filter(f => !(editing && f.createOnly)).forEach(f => {
       const value = values[f.name]?.trim() ?? "";
-      if (!value) { result[f.name] = f.name === "roleIds" ? [] : null; return; }
+      if (!value) { if (f.name === "roleIds") { if (!editing) result[f.name] = []; } else result[f.name] = null; return; }
       if (f.name === "roleIds") result[f.name] = value.split(",").map(v => v.trim()).filter(Boolean);
       else result[f.name] = value;
     });
