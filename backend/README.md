@@ -87,3 +87,41 @@ All endpoints below require a valid access token and the `user:manage` permissio
 An email address maps to a global login account. If that account already exists, the endpoint adds a membership to the current tenant without changing the existing password or profile name. Membership suspension is tenant-scoped and does not disable the user's access to other tenants. New accounts are created with the supplied temporary password; production onboarding should replace this with a single-use invitation/password-setup flow and audit events. Role IDs are validated against the active tenant before assignment.
 
 Migration `V4__tenant_user_management.sql` adds tenant-specific phone, job title and department fields to memberships. This API has not yet been validated against a live PostgreSQL instance; run the backend test suite and PostgreSQL integration tests before production use.
+
+
+## Company and branch management
+
+These APIs use the tenant ID from the verified access-token context. They do not accept a tenant ID from the client. All database reads and writes include tenant predicates and are additionally covered by PostgreSQL RLS policies on `companies` and `branches`.
+
+### Companies
+- `GET /api/v1/companies` — list companies in the current tenant; requires `company:read`.
+- `POST /api/v1/companies` — create a company; requires `company:manage`.
+- `PATCH /api/v1/companies/{companyId}` — update company details; requires `company:manage`.
+- `DELETE /api/v1/companies/{companyId}` — delete only when it has no branches; requires `company:delete`.
+
+Example create body:
+```json
+{
+  "name": "Acme India",
+  "legalName": "Acme India Private Limited",
+  "taxNumber": "GSTIN-EXAMPLE",
+  "baseCurrency": "INR"
+}
+```
+
+### Branches
+- `GET /api/v1/branches` — list tenant branches; optional `companyId` filter; requires `branch:read`.
+- `POST /api/v1/branches` — create a branch under a company belonging to the current tenant; requires `branch:manage`.
+- `PATCH /api/v1/branches/{branchId}` — update branch/company assignment; requires `branch:manage`.
+- `DELETE /api/v1/branches/{branchId}` — delete a branch; requires `branch:delete`.
+
+Example create body:
+```json
+{
+  "companyId": "COMPANY_UUID",
+  "name": "New Delhi",
+  "code": "DEL-01"
+}
+```
+
+Duplicate company names and tenant-wide branch codes return HTTP 409. A branch cannot reference a company from another tenant. A company with existing branches cannot be deleted. These APIs are implemented on the feature branch but have not yet been compiled or exercised against PostgreSQL; validate migrations, permission claims, RLS and API behavior before merging or using production data.
