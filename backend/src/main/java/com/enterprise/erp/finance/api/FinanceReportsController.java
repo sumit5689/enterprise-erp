@@ -84,10 +84,10 @@ public class FinanceReportsController {
         UUID tenantId = tenantId(request);
         List<TrialBalanceLine> lines = jdbc.query("""
                 SELECT a.id, a.account_code, a.account_name, a.account_type,
-                       COALESCE(SUM(l.debit), 0) AS total_debit,
-                       COALESCE(SUM(l.credit), 0) AS total_credit,
-                       GREATEST(COALESCE(SUM(l.debit - l.credit), 0), 0) AS debit_balance,
-                       GREATEST(COALESCE(SUM(l.credit - l.debit), 0), 0) AS credit_balance
+                       COALESCE(SUM(CASE WHEN j.id IS NOT NULL THEN l.debit ELSE 0 END), 0) AS total_debit,
+                       COALESCE(SUM(CASE WHEN j.id IS NOT NULL THEN l.credit ELSE 0 END), 0) AS total_credit,
+                       GREATEST(COALESCE(SUM(CASE WHEN j.id IS NOT NULL THEN l.debit - l.credit ELSE 0 END), 0), 0) AS debit_balance,
+                       GREATEST(COALESCE(SUM(CASE WHEN j.id IS NOT NULL THEN l.credit - l.debit ELSE 0 END), 0), 0) AS credit_balance
                 FROM chart_of_accounts a
                 LEFT JOIN journal_lines l ON l.tenant_id = a.tenant_id AND l.account_id = a.id
                 LEFT JOIN journal_entries j ON j.tenant_id = l.tenant_id AND j.id = l.journal_entry_id
@@ -119,8 +119,8 @@ public class FinanceReportsController {
         List<ProfitLossLine> lines = jdbc.query("""
                 SELECT a.id, a.account_code, a.account_name, a.account_type,
                        CASE WHEN a.account_type = 'REVENUE'
-                            THEN COALESCE(SUM(l.credit - l.debit), 0)
-                            ELSE COALESCE(SUM(l.debit - l.credit), 0) END AS amount
+                            THEN COALESCE(SUM(CASE WHEN j.id IS NOT NULL THEN l.credit - l.debit ELSE 0 END), 0)
+                            ELSE COALESCE(SUM(CASE WHEN j.id IS NOT NULL THEN l.debit - l.credit ELSE 0 END), 0) END AS amount
                 FROM chart_of_accounts a
                 LEFT JOIN journal_lines l ON l.tenant_id = a.tenant_id AND l.account_id = a.id
                 LEFT JOIN journal_entries j ON j.tenant_id = l.tenant_id AND j.id = l.journal_entry_id
@@ -146,8 +146,8 @@ public class FinanceReportsController {
         List<BalanceSheetLine> lines = jdbc.query("""
                 SELECT a.id, a.account_code, a.account_name, a.account_type,
                        CASE WHEN a.account_type = 'ASSET'
-                            THEN COALESCE(SUM(l.debit - l.credit), 0)
-                            ELSE COALESCE(SUM(l.credit - l.debit), 0) END AS balance
+                            THEN COALESCE(SUM(CASE WHEN j.id IS NOT NULL THEN l.debit - l.credit ELSE 0 END), 0)
+                            ELSE COALESCE(SUM(CASE WHEN j.id IS NOT NULL THEN l.credit - l.debit ELSE 0 END), 0) END AS balance
                 FROM chart_of_accounts a
                 LEFT JOIN journal_lines l ON l.tenant_id = a.tenant_id AND l.account_id = a.id
                 LEFT JOIN journal_entries j ON j.tenant_id = l.tenant_id AND j.id = l.journal_entry_id
