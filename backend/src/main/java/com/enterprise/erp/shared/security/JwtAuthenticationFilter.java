@@ -13,6 +13,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
@@ -34,12 +35,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         try {
             Claims claims = jwtService.parseAndValidate(header.substring(7).trim());
             if (!jwtService.isExpired(claims) && claims.getSubject() != null) {
-                Object rawRoles = claims.get("roles");
-                List<SimpleGrantedAuthority> authorities = rawRoles instanceof Collection<?> roles
-                        ? roles.stream().map(String::valueOf)
-                            .map(role -> role.startsWith("ROLE_") ? role : "ROLE_" + role)
-                            .map(SimpleGrantedAuthority::new).toList()
-                        : List.of();
+                List<SimpleGrantedAuthority> authorities = new ArrayList<>();
+                addAuthorities(claims.get("roles"), "ROLE_", authorities);
+                addAuthorities(claims.get("permissions"), "", authorities);
                 request.setAttribute("tenantId", claims.get("tenantId"));
                 request.setAttribute("tenantMembershipId", claims.get("membershipId"));
                 SecurityContextHolder.getContext().setAuthentication(
@@ -49,5 +47,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             SecurityContextHolder.clearContext();
         }
         chain.doFilter(request, response);
+    }
+
+    private static void addAuthorities(Object values, String prefix,
+                                       List<SimpleGrantedAuthority> target) {
+        if (values instanceof Collection<?> collection) {
+            collection.stream().map(String::valueOf).filter(value -> !value.isBlank())
+                    .map(value -> prefix.isEmpty() || value.startsWith(prefix) ? value : prefix + value)
+                    .map(SimpleGrantedAuthority::new).forEach(target::add);
+        }
     }
 }
