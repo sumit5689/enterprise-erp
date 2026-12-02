@@ -1,6 +1,7 @@
 package com.enterprise.erp.identity.api;
 
 import com.enterprise.erp.identity.service.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -28,8 +29,10 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<AuthService.AuthResponse> login(@Valid @RequestBody LoginRequest request,
+                                                          HttpServletRequest httpRequest,
                                                           HttpServletResponse response) {
-        AuthService.TokenPair pair = authService.login(request.email(), request.password(), request.tenantSlug());
+        AuthService.TokenPair pair = authService.login(request.email(), request.password(),
+                request.tenantSlug(), httpRequest.getRemoteAddr());
         response.addHeader(HttpHeaders.SET_COOKIE, refreshCookie(pair.refreshToken(), pair.refreshExpiresInSeconds()).toString());
         return ResponseEntity.ok(pair.authResponse());
     }
@@ -52,20 +55,21 @@ public class AuthController {
         return ResponseEntity.ok(Map.of("message", "Logged out"));
     }
 
-
     @GetMapping("/me")
     public ResponseEntity<Map<String, Object>> me(
             org.springframework.security.core.Authentication authentication,
-            jakarta.servlet.http.HttpServletRequest request) {
+            HttpServletRequest request) {
         if (authentication == null || !authentication.isAuthenticated()) {
             return ResponseEntity.status(401).build();
         }
+        var authorities = authentication.getAuthorities().stream()
+                .map(org.springframework.security.core.GrantedAuthority::getAuthority).toList();
         return ResponseEntity.ok(Map.of(
                 "userId", authentication.getName(),
                 "tenantId", String.valueOf(request.getAttribute("tenantId")),
                 "membershipId", String.valueOf(request.getAttribute("tenantMembershipId")),
-                "roles", authentication.getAuthorities().stream()
-                        .map(org.springframework.security.core.GrantedAuthority::getAuthority).toList()
+                "roles", authorities.stream().filter(value -> value.startsWith("ROLE_")).toList(),
+                "permissions", authorities.stream().filter(value -> !value.startsWith("ROLE_")).toList()
         ));
     }
 

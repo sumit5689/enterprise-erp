@@ -37,11 +37,16 @@ management:
     health:
       show-details: never
 app:
+  cors:
+    allowed-origins: ${ERP_CORS_ALLOWED_ORIGINS:http://localhost:3000}
   jwt:
     secret: ${JWT_SECRET:local-development-secret-change-this-32-bytes-minimum}
     access-token-minutes: 15
   auth:
     refresh-cookie-secure: ${AUTH_REFRESH_COOKIE_SECURE:false}
+    login-rate-limit:
+      max-attempts: ${AUTH_LOGIN_MAX_ATTEMPTS:10}
+      window-seconds: ${AUTH_LOGIN_WINDOW_SECONDS:900}
   bootstrap:
     enabled: ${ERP_BOOTSTRAP_ENABLED:false}
     tenant-name: ${ERP_BOOTSTRAP_TENANT_NAME:Demo Organization}

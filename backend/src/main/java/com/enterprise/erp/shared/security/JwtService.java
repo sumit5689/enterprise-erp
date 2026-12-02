@@ -31,7 +31,7 @@ public class JwtService {
     }
 
     public String createAccessToken(UUID userId, UUID tenantId, UUID membershipId,
-                                    String fullName, List<String> roles) {
+                                    String fullName, List<String> roles, List<String> permissions) {
         Instant now = Instant.now();
         return Jwts.builder()
                 .subject(userId.toString())
@@ -39,6 +39,7 @@ public class JwtService {
                 .claim("membershipId", membershipId.toString())
                 .claim("name", fullName)
                 .claim("roles", roles)
+                .claim("permissions", permissions)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusSeconds(accessTokenLifetimeSeconds())))
                 .signWith(signingKey)
