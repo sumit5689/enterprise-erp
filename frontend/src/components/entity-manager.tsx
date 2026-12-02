@@ -47,7 +47,7 @@ export function EntityManager({ title, description, endpoint, fields, columns, s
   function openEdit(item: Record<string, unknown>) {
     setEditing(item);
     const next: Record<string, string> = {};
-    fields.forEach(f => {
+    fields.filter(f => !f.createOnly).forEach(f => {
       const value = item[f.name];
       next[f.name] = value == null ? "" : Array.isArray(value) ? value.join(",") : String(value);
     });
@@ -55,9 +55,9 @@ export function EntityManager({ title, description, endpoint, fields, columns, s
   }
   function payload() {
     const result: Record<string, unknown> = {};
-    fields.forEach(f => {
+    fields.filter(f => !(editing && f.createOnly)).forEach(f => {
       const value = values[f.name]?.trim() ?? "";
-      if (!value) { result[f.name] = null; return; }
+      if (!value) { result[f.name] = f.name === "roleIds" ? [] : null; return; }
       if (f.name === "roleIds") result[f.name] = value.split(",").map(v => v.trim()).filter(Boolean);
       else result[f.name] = value;
     });
