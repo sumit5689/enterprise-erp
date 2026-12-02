@@ -12,14 +12,14 @@ class JwtServiceTest {
     private static final String SECRET = "local-test-secret-with-at-least-32-bytes-long";
 
     @Test
-    void createsSignedTenantScopedAccessToken() {
+    void createsSignedTenantScopedAccessTokenWithPermissions() {
         JwtService service = new JwtService(SECRET, 15);
         UUID userId = UUID.randomUUID();
         UUID tenantId = UUID.randomUUID();
         UUID membershipId = UUID.randomUUID();
 
-        String token = service.createAccessToken(
-                userId, tenantId, membershipId, "Test Admin", List.of("TENANT_ADMIN"));
+        String token = service.createAccessToken(userId, tenantId, membershipId, "Test Admin",
+                List.of("TENANT_ADMIN"), List.of("rbac:manage", "company:read"));
 
         Claims claims = service.parseAndValidate(token);
         assertEquals(userId.toString(), claims.getSubject());
@@ -27,6 +27,7 @@ class JwtServiceTest {
         assertEquals(membershipId.toString(), claims.get("membershipId"));
         assertEquals("Test Admin", claims.get("name"));
         assertEquals(List.of("TENANT_ADMIN"), claims.get("roles"));
+        assertEquals(List.of("rbac:manage", "company:read"), claims.get("permissions"));
         assertFalse(service.isExpired(claims));
         assertEquals(900, service.accessTokenLifetimeSeconds());
     }
