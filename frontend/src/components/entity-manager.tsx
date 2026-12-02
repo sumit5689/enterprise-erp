@@ -72,7 +72,11 @@ export function EntityManager({ title, description, endpoint, fields, columns, s
     } catch (e) { setError((e as ApiError).message ?? "Save failed"); }
     finally { setSaving(false); }
   }
-  async function toggleStatus(item: Record<string, unknown>) {\n    try { await api.patch(`${endpoint}/${item[idKey]}/status`, { status: item.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE" }); await load(); }\n    catch (e) { setError((e as ApiError).message ?? "Status update failed"); }\n  }\n  async function remove(item: Record<string, unknown>) {
+  async function toggleStatus(item: Record<string, unknown>) {
+    try { await api.patch(`${endpoint}/${item[idKey]}/status`, { status: item.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE" }); await load(); }
+    catch (e) { setError((e as ApiError).message ?? "Status update failed"); }
+  }
+  async function remove(item: Record<string, unknown>) {
     if (!item[idKey] || !window.confirm("Delete this record? This action cannot be undone.")) return;
     try { await api.delete(`${endpoint}/${item[idKey]}`); await load(); }
     catch (e) { setError((e as ApiError).message ?? "Delete failed"); }
