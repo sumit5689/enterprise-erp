@@ -115,7 +115,8 @@ public class AuthService {
         String access = jwtService.createAccessToken(account.userId(), account.tenantId(),
                 account.membershipId(), account.fullName(), roles);
         return new TokenPair(access, refresh, REFRESH_TTL.toSeconds(),
-                jwtService.accessTokenLifetimeSeconds());
+                jwtService.accessTokenLifetimeSeconds(), account.userId(), account.fullName(),
+                account.tenantId(), account.membershipId(), roles);
     }
 
     private static String newRefreshToken() {
@@ -143,11 +144,6 @@ public class AuthService {
     public record TokenPair(String accessToken, String refreshToken, long refreshExpiresInSeconds,
                             long accessExpiresInSeconds, UUID userId, String fullName,
                             UUID tenantId, UUID membershipId, List<String> roles) {
-        private TokenPair(String accessToken, String refreshToken, long refreshExpiresInSeconds,
-                          long accessExpiresInSeconds) {
-            this(accessToken, refreshToken, refreshExpiresInSeconds, accessExpiresInSeconds,
-                    null, null, null, null, List.of());
-        }
         public AuthResponse authResponse() {
             return new AuthResponse(accessToken, "Bearer", accessExpiresInSeconds,
                     userId, fullName, tenantId, membershipId, roles);
