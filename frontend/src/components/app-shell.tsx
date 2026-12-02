@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, clearAccessToken, getAccessToken, setAccessToken } from "@/lib/api";
-import { Building2, ChevronDown, CircleHelp, Command, LayoutDashboard, LogOut, Menu, Network, Settings2, ShieldCheck, Users, UserRound, X } from "lucide-react";
+import { Building2, CircleHelp, Command, LayoutDashboard, LogOut, Menu, Network, ShieldCheck, Users, X } from "lucide-react";
 
 const nav = [
   { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
