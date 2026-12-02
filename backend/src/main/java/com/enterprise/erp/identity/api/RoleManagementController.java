@@ -2,7 +2,7 @@ package com.enterprise.erp.identity.api;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -59,11 +59,6 @@ public class RoleManagementController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Role not found in current tenant");
         }
         Set<String> codes = Set.copyOf(body.permissionCodes());
-        if (!codes.isEmpty()) {
-            Integer found = jdbc.queryForObject(
-                    "SELECT count(*) FROM permissions WHERE code = ANY (?)", Integer.class,
-                    jdbc.getDataSource() == null ? null : jdbc.getDataSource().getConnection(), codes.toArray(String[]::new));
-        }
         List<String> unknown = codes.stream().filter(code -> jdbc.queryForList(
                 "SELECT code FROM permissions WHERE code = ?", String.class, code).isEmpty()).toList();
         if (!unknown.isEmpty()) {
@@ -87,5 +82,5 @@ public class RoleManagementController {
 
     public record PermissionView(String code, String description) {}
     public record RoleView(UUID id, String name, String description, List<String> permissions) {}
-    public record ReplacePermissionsRequest(@NotEmpty Set<String> permissionCodes) {}
+    public record ReplacePermissionsRequest(@NotNull Set<String> permissionCodes) {}
 }
