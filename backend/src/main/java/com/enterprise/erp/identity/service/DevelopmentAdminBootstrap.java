@@ -60,7 +60,7 @@ public class DevelopmentAdminBootstrap implements ApplicationRunner {
 
         List<UUID> existingUsers = jdbc.query(
                 "SELECT id FROM users WHERE lower(email) = lower(?)",
-                (rs, row) -> rs.getObject(1, UUID.class), adminEmail);
+                (rs, row) -> rs.getObject(1, UUID.class), adminEmail.trim());
         UUID userId;
         if (existingUsers.isEmpty()) {
             userId = jdbc.queryForObject("""
