@@ -52,6 +52,23 @@ public class AuthController {
         return ResponseEntity.ok(Map.of("message", "Logged out"));
     }
 
+
+    @GetMapping("/me")
+    public ResponseEntity<Map<String, Object>> me(
+            org.springframework.security.core.Authentication authentication,
+            jakarta.servlet.http.HttpServletRequest request) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return ResponseEntity.status(401).build();
+        }
+        return ResponseEntity.ok(Map.of(
+                "userId", authentication.getName(),
+                "tenantId", String.valueOf(request.getAttribute("tenantId")),
+                "membershipId", String.valueOf(request.getAttribute("tenantMembershipId")),
+                "roles", authentication.getAuthorities().stream()
+                        .map(org.springframework.security.core.GrantedAuthority::getAuthority).toList()
+        ));
+    }
+
     private ResponseCookie refreshCookie(String value, long maxAgeSeconds) {
         return ResponseCookie.from("erp_refresh", value)
                 .httpOnly(true).secure(secureCookie).sameSite("Lax")
