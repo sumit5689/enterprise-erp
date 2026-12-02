@@ -12,10 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Creates a local-only tenant administrator when explicitly enabled.
- * Keep ERP_BOOTSTRAP_ENABLED=false outside isolated development environments.
- */
 @Component
 @ConditionalOnProperty(name = "app.bootstrap.enabled", havingValue = "true")
 public class DevelopmentAdminBootstrap implements ApplicationRunner {
@@ -28,8 +24,7 @@ public class DevelopmentAdminBootstrap implements ApplicationRunner {
     private final String adminPassword;
 
     public DevelopmentAdminBootstrap(
-            JdbcTemplate jdbc,
-            PasswordEncoder passwordEncoder,
+            JdbcTemplate jdbc, PasswordEncoder passwordEncoder,
             @Value("${app.bootstrap.tenant-name:Demo Organization}") String tenantName,
             @Value("${app.bootstrap.tenant-slug:demo}") String tenantSlug,
             @Value("${app.bootstrap.admin-name:Demo Administrator}") String adminName,
@@ -51,45 +46,38 @@ public class DevelopmentAdminBootstrap implements ApplicationRunner {
             throw new IllegalStateException(
                     "Bootstrap requires ERP_BOOTSTRAP_ADMIN_EMAIL and an admin password of at least 12 characters");
         }
-
         UUID tenantId = jdbc.queryForObject("""
                 INSERT INTO tenants(name, slug, status) VALUES (?, ?, 'ACTIVE')
-                ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name
-                RETURNING id
+                ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name RETURNING id
                 """, UUID.class, tenantName, tenantSlug);
-
-        List<UUID> existingUsers = jdbc.query(
-                "SELECT id FROM users WHERE lower(email) = lower(?)",
+        List<UUID> existingUsers = jdbc.query("SELECT id FROM users WHERE lower(email) = lower(?)",
                 (rs, row) -> rs.getObject(1, UUID.class), adminEmail.trim());
-        UUID userId;
-        if (existingUsers.isEmpty()) {
-            userId = jdbc.queryForObject("""
+        UUID userId = existingUsers.isEmpty()
+                ? jdbc.queryForObject("""
                     INSERT INTO users(email, password_hash, full_name, status)
                     VALUES (lower(?), ?, ?, 'ACTIVE') RETURNING id
-                    """, UUID.class, adminEmail.trim(), passwordEncoder.encode(adminPassword), adminName);
-        } else {
-            userId = existingUsers.get(0);
-        }
-
+                    """, UUID.class, adminEmail.trim(), passwordEncoder.encode(adminPassword), adminName)
+                : existingUsers.get(0);
         UUID membershipId = jdbc.queryForObject("""
                 INSERT INTO tenant_memberships(tenant_id, user_id, membership_status)
                 VALUES (?, ?, 'ACTIVE')
                 ON CONFLICT (tenant_id, user_id)
-                DO UPDATE SET membership_status = 'ACTIVE'
-                RETURNING id
+                DO UPDATE SET membership_status = 'ACTIVE' RETURNING id
                 """, UUID.class, tenantId, userId);
-
         UUID roleId = jdbc.queryForObject("""
                 INSERT INTO roles(tenant_id, name, description)
                 VALUES (?, 'TENANT_ADMIN', 'Development tenant administrator')
                 ON CONFLICT (tenant_id, name)
-                DO UPDATE SET description = EXCLUDED.description
-                RETURNING id
+                DO UPDATE SET description = EXCLUDED.description RETURNING id
                 """, UUID.class, tenantId);
-
         jdbc.update("""
                 INSERT INTO user_roles(tenant_id, membership_id, role_id)
                 VALUES (?, ?, ?) ON CONFLICT DO NOTHING
                 """, tenantId, membershipId, roleId);
+        jdbc.update("""
+                INSERT INTO role_permissions(tenant_id, role_id, permission_id)
+                SELECT ?, ?, id FROM permissions
+                ON CONFLICT DO NOTHING
+                """, tenantId, roleId);
     }
 }
