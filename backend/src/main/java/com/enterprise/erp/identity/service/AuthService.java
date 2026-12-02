@@ -26,15 +26,23 @@ public class AuthService {
     private final JdbcTemplate jdbc;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final LoginRateLimiter loginRateLimiter;
 
-    public AuthService(JdbcTemplate jdbc, PasswordEncoder passwordEncoder, JwtService jwtService) {
+    public AuthService(JdbcTemplate jdbc, PasswordEncoder passwordEncoder, JwtService jwtService,
+                       LoginRateLimiter loginRateLimiter) {
         this.jdbc = jdbc;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.loginRateLimiter = loginRateLimiter;
     }
 
     @Transactional
-    public TokenPair login(String email, String password, String tenantSlug) {
+    public TokenPair login(String email, String password, String tenantSlug, String clientIp) {
+        if (loginRateLimiter.isBlocked(email, tenantSlug, clientIp)) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                    "Too many failed login attempts. Try again after 15 minutes.");
+        }
+
         List<Account> accounts = jdbc.query("""
                 SELECT u.id AS user_id, u.password_hash, u.full_name, t.id AS tenant_id,
                        tm.id AS membership_id
@@ -50,8 +58,15 @@ public class AuthService {
                 rs.getObject("membership_id", UUID.class)), email.trim(), tenantSlug.trim());
 
         if (accounts.isEmpty() || !passwordEncoder.matches(password, accounts.get(0).passwordHash())) {
+            long failures = loginRateLimiter.recordFailure(email, tenantSlug, clientIp);
+            if (failures >= loginRateLimiter.maxAttempts()) {
+                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                        "Too many failed login attempts. Try again after 15 minutes.");
+            }
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, INVALID_LOGIN);
         }
+
+        loginRateLimiter.clear(email, tenantSlug, clientIp);
         Account account = accounts.get(0);
         List<String> roles = jdbc.query("""
                 SELECT r.name FROM user_roles ur
