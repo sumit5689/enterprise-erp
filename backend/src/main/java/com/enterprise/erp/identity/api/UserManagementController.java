@@ -149,16 +149,13 @@ public class UserManagementController {
 
     private void assignRoles(UUID tenantId, UUID membershipId, Set<UUID> roleIds) {
         if (roleIds == null) return;
-        Integer validCount = jdbc.queryForObject("""
-                SELECT count(*) FROM roles WHERE tenant_id = ? AND id = ?
-                """, Integer.class, tenantId, roleIds.isEmpty() ? null : roleIds.iterator().next());
-        if (!roleIds.isEmpty()) {
-            Integer count = jdbc.queryForObject("SELECT count(*) FROM roles WHERE tenant_id = ? AND id = ANY (?)",
-                    Integer.class, tenantId, jdbc.getDataSource() == null ? null :
-                            jdbc.execute((org.springframework.jdbc.core.ConnectionCallback<java.sql.Array>) connection ->
-                                    connection.createArrayOf("uuid", roleIds.toArray())));
-            if (count == null || count != roleIds.size()) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "One or more roles do not belong to this tenant");
+        for (UUID roleId : roleIds) {
+            Integer count = jdbc.queryForObject(
+                    "SELECT count(*) FROM roles WHERE tenant_id = ? AND id = ?",
+                    Integer.class, tenantId, roleId);
+            if (count == null || count != 1) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "One or more roles do not belong to this tenant");
             }
         }
         jdbc.update("DELETE FROM user_roles WHERE tenant_id = ? AND membership_id = ?", tenantId, membershipId);
