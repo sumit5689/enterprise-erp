@@ -73,3 +73,17 @@ Important operational requirements:
 Implemented in this phase: JWT authentication, refresh-token rotation, Redis login throttling, tenant role/permission claims, tenant-scoped role management, and initial PostgreSQL RLS policies.
 
 Still required before production: integration tests against PostgreSQL RLS with two tenants and the actual runtime DB role; permission-aware business endpoints; tenant-scoped user/membership administration; password reset and MFA; refresh-token replay-family revocation; access-token revocation strategy; audit logging; and trusted proxy configuration. Existing access tokens retain their permission claims until their 15-minute expiry, so permission changes take effect after token refresh/expiry. Do not expose this starter as a production identity service until the remaining controls and integration tests are completed.
+
+
+## Tenant user administration
+
+All endpoints below require a valid access token and the `user:manage` permission. The tenant is always taken from the verified JWT request context; clients cannot choose a tenant ID.
+
+- `GET /api/v1/admin/users?page=0&size=20&search=&status=ACTIVE` — paginated tenant membership list, optional name/email search and status filter.
+- `POST /api/v1/admin/users` — create a tenant membership. Body: `{ "email": "person@example.com", "fullName": "Person Name", "temporaryPassword": "change-this-password", "phone": "+91...", "jobTitle": "Accountant", "department": "Finance", "roleIds": ["<tenant-role-uuid>"] }`.
+- `PATCH /api/v1/admin/users/{membershipId}` — update tenant-specific profile fields and optionally replace role assignments. Send `roleIds` to replace roles; omit it to keep existing roles.
+- `PATCH /api/v1/admin/users/{membershipId}/status` — activate or suspend only this tenant membership. Body: `{ "status": "ACTIVE" }` or `{ "status": "SUSPENDED" }`.
+
+An email address maps to a global login account. If that account already exists, the endpoint adds a membership to the current tenant without changing the existing password or profile name. Membership suspension is tenant-scoped and does not disable the user's access to other tenants. New accounts are created with the supplied temporary password; production onboarding should replace this with a single-use invitation/password-setup flow and audit events. Role IDs are validated against the active tenant before assignment.
+
+Migration `V4__tenant_user_management.sql` adds tenant-specific phone, job title and department fields to memberships. This API has not yet been validated against a live PostgreSQL instance; run the backend test suite and PostgreSQL integration tests before production use.
