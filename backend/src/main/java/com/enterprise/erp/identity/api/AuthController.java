@@ -62,12 +62,14 @@ public class AuthController {
         if (authentication == null || !authentication.isAuthenticated()) {
             return ResponseEntity.status(401).build();
         }
+        var authorities = authentication.getAuthorities().stream()
+                .map(org.springframework.security.core.GrantedAuthority::getAuthority).toList();
         return ResponseEntity.ok(Map.of(
                 "userId", authentication.getName(),
                 "tenantId", String.valueOf(request.getAttribute("tenantId")),
                 "membershipId", String.valueOf(request.getAttribute("tenantMembershipId")),
-                "roles", authentication.getAuthorities().stream()
-                        .map(org.springframework.security.core.GrantedAuthority::getAuthority).toList()
+                "roles", authorities.stream().filter(value -> value.startsWith("ROLE_")).toList(),
+                "permissions", authorities.stream().filter(value -> !value.startsWith("ROLE_")).toList()
         ));
     }
 
