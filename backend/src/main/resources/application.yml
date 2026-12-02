@@ -42,3 +42,10 @@ app:
     access-token-minutes: 15
   auth:
     refresh-cookie-secure: ${AUTH_REFRESH_COOKIE_SECURE:false}
+  bootstrap:
+    enabled: ${ERP_BOOTSTRAP_ENABLED:false}
+    tenant-name: ${ERP_BOOTSTRAP_TENANT_NAME:Demo Organization}
+    tenant-slug: ${ERP_BOOTSTRAP_TENANT_SLUG:demo}
+    admin-name: ${ERP_BOOTSTRAP_ADMIN_NAME:Demo Administrator}
+    admin-email: ${ERP_BOOTSTRAP_ADMIN_EMAIL:}
+    admin-password: ${ERP_BOOTSTRAP_ADMIN_PASSWORD:}
