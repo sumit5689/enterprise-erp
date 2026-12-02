@@ -40,3 +40,5 @@ app:
   jwt:
     secret: ${JWT_SECRET:local-development-secret-change-this-32-bytes-minimum}
     access-token-minutes: 15
+  auth:
+    refresh-cookie-secure: ${AUTH_REFRESH_COOKIE_SECURE:false}
