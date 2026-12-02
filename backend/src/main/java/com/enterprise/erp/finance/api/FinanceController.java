@@ -240,7 +240,7 @@ public class FinanceController {
                 .stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Fiscal period not found"));
         if (!"OPEN".equals(period.status()))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Fiscal period is closed");
-        List<BigDecimal> totals = jdbc.query("""
+        List<List<BigDecimal>> totals = jdbc.query("""
                 SELECT COALESCE(sum(debit),0), COALESCE(sum(credit),0)
                 FROM journal_lines WHERE tenant_id = ? AND journal_entry_id = ?
                 """, (rs, row) -> List.of(rs.getBigDecimal(1), rs.getBigDecimal(2)), tenantId, journalId);
