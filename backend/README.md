@@ -125,3 +125,40 @@ Example create body:
 ```
 
 Duplicate company names and tenant-wide branch codes return HTTP 409. A branch cannot reference a company from another tenant. A company with existing branches cannot be deleted. These APIs are implemented on the feature branch but have not yet been compiled or exercised against PostgreSQL; validate migrations, permission claims, RLS and API behavior before merging or using production data.
+
+
+## Employee management
+
+Employee profiles are tenant-owned business records and can exist without a login account. An employee can optionally link to a user membership in the same tenant.
+
+All endpoints derive tenant identity from the verified JWT context and require the listed permission:
+
+- `GET /api/v1/employees?page=0&size=20&search=&status=ACTIVE&companyId=&branchId=&department=` — paginated list with optional search and filters; requires `employee:read`.
+- `GET /api/v1/employees/{employeeId}` — tenant-scoped employee detail; requires `employee:read`.
+- `POST /api/v1/employees` — create an employee; requires `employee:manage`.
+- `PATCH /api/v1/employees/{employeeId}` — update the employee profile; requires `employee:manage`.
+- `PATCH /api/v1/employees/{employeeId}/status` — update employment status; requires `employee:manage`.
+- `DELETE /api/v1/employees/{employeeId}` — delete an employee; requires `employee:delete`.
+
+Example create/update body:
+
+```json
+{
+  "employeeCode": "EMP-0001",
+  "firstName": "Aarav",
+  "lastName": "Sharma",
+  "workEmail": "aarav@example.com",
+  "phone": "+91-9876543210",
+  "department": "Engineering",
+  "designation": "Software Engineer",
+  "employmentType": "FULL_TIME",
+  "status": "ACTIVE",
+  "hireDate": "2026-12-01",
+  "companyId": "COMPANY_UUID",
+  "branchId": "BRANCH_UUID",
+  "membershipId": null,
+  "managerId": null
+}
+```
+
+Supported employment types: `FULL_TIME`, `PART_TIME`, `CONTRACT`, `INTERN`, `CONSULTANT`. Supported statuses: `ACTIVE`, `INACTIVE`, `ON_LEAVE`, `TERMINATED`. Employee codes and non-null work emails are unique within a tenant. The database enforces tenant-safe company, branch, membership and manager references, and RLS is enabled and forced on the employee table. Migration V5 also grants the employee permission set to existing `TENANT_ADMIN` roles. The API and migration have not yet been validated against a live PostgreSQL instance; run backend compilation and PostgreSQL integration tests before merging or using production data.
